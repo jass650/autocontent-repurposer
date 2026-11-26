@@ -1,48 +1,41 @@
-# autocontent-repurposer
+# Lumina Studio
 
-AI agent that pulls trending topics from social media platforms and generates ready-to-post content in every format — short-form posts, long-form articles, and thread scripts.
+An 18+ AI character studio — reverse-engineered from Eromify's look and flow, rebuilt as an
+**ethical, consent-safe** product: it generates **original, fictional, AI-created characters from
+text prompts only**. It does **not** accept photo uploads, and does **not** depict, recreate, or
+"undress" real people. That capability was deliberately not built.
 
-## Quick Start
+## Run it
+Open `index.html` directly in Chrome (double-click, or drag into a browser tab). No install, no
+build, no server. Runs fully client-side.
 
-```bash
-# 1. Install Python dependencies
-pip install -r requirements.txt
+> It must be a normal browser tab (`file://`), not a sandboxed preview — real image generation
+> needs to reach the model API, which sandboxed artifact frames block.
 
-# 2. Pull the default local model (no API key needed)
-ollama pull llama3.2
+## The core feature (really works)
+Type a description → pick style / setting / mood / aspect → **Generate**. Your prompt is composed
+and sent to a live text-to-image model (Pollinations, Flux/Turbo) and a **real rendered image**
+comes back. Nothing is hardcoded or faked.
 
-# 3. Run
-python main.py                 # auto-detects sources from .env keys present
-```
+- Default model is **Turbo** (free tier, no key). If renders error on your network, open
+  **⚙︎ Engine settings** in the studio, grab a free token at [pollinations.ai](https://pollinations.ai)
+  and paste it, or switch to **Flux**.
+- Every prompt is framed server-side as *original fictional character, not a real person*.
 
-Google Trends and Reddit work without any API keys. The agent uses **Ollama by default** — no API key required. To switch to Claude, set `LLM_PROVIDER=claude` and `ANTHROPIC_API_KEY` in your `.env`.
+## The flow
+- **Home** — hero with a live-generated featured character, feature cards, seeded community gallery.
+- **Explore** — filterable gallery of seeded fictional characters (click to zoom).
+- **18+ gate** — shown before entering the studio; confirms age and the no-real-people rule.
+- **Studio** — the generator (prompt + presets + engine settings + daily render quota).
+- **Sign in / up** — lightweight local accounts (stored in the browser).
+- **My Characters** — saved renders, persisted in `localStorage`.
 
-## Usage
+## Design
+Dark neon identity (hot-pink → violet gradient), Space Grotesk / Inter, glass nav, card grids,
+hover + loading + empty + error states, fully responsive. Single file, no dependencies beyond
+Google Fonts and the image API.
 
-```bash
-# Use specific sources
-python main.py --sources google reddit
-
-# Process 5 trends and save as JSON
-python main.py --count 5 --output json --outfile results.json
-
-# All sources (requires all API keys)
-python main.py --sources google reddit twitter youtube facebook
-```
-
-## Output per Trend
-
-Each trending topic produces:
-- **Short-form** — Twitter/X post, Instagram caption, Facebook post
-- **Long-form** — 600–800 word blog/LinkedIn article
-- **Thread script** — 5–8 post Twitter thread
-
-## Sources
-
-| Source | API Key Required | Notes |
-|--------|-----------------|-------|
-| Google Trends | No | via `pytrends` |
-| Reddit | No (or optional) | public JSON; optional PRAW auth for more data |
-| Twitter/X | Yes (Basic tier) | `TWITTER_BEARER_TOKEN` |
-| YouTube | Yes (free quota) | `YOUTUBE_API_KEY` via Google Cloud Console |
-| Facebook | Yes | `FACEBOOK_ACCESS_TOKEN` — User token with `pages_read_engagement` |
+## Notes
+- Data (account, saved characters, quota, engine settings) lives in `localStorage` — per browser.
+- Images are generated on demand, so the gallery needs an internet connection.
+- For adult audiences. Fictional characters only. Not real people.
