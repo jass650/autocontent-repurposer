@@ -290,6 +290,7 @@ footer a:hover{color:#fff}
         <div id="scanning" class="hidden">
           <div class="scan-steps" id="steps"></div>
           <div class="bar"><i id="barFill"></i></div>
+          <div style="text-align:center;margin-top:1.1rem"><button class="btn btn-ghost hidden" id="stopBtn" style="padding:.5em 1.3em;font-size:.9rem">Stop &amp; use offline analysis</button></div>
         </div>
 
         <!-- results -->
@@ -316,7 +317,7 @@ footer a:hover{color:#fff}
     <div class="stat"><b>7,400+</b><span>Servers</span></div>
     <div class="stat"><b>118</b><span>Countries</span></div>
     <div class="stat"><b>10</b><span>Devices / account</span></div>
-    <div class="stat"><b>4.7★</b><span>Trustpilot avg</span></div>
+    <div class="stat"><b>4.7★</b><span>Avg rating</span></div>
   </div>
 </section>
 
@@ -530,8 +531,9 @@ async function collect(){
   const conn=navigator.connection||{};
   const dnt=(navigator.doNotTrack||window.doNotTrack);
   const gpc=navigator.globalPrivacyControl;
+  const gpuShielded = wg.renderer==='hidden' || wg.renderer==='n/a';
   const data={
-    ip:'Masked by browser — but every site you load still reads everything below',
+    ip:'Not readable from this sandbox — but any normal website still sees it, along with everything below',
     browser:br, os, ua:ua.slice(0,120),
     screen:`${screen.width}×${screen.height} @${window.devicePixelRatio||1}x, ${screen.colorDepth}-bit`,
     window:`${innerWidth}×${innerHeight}`,
@@ -556,8 +558,8 @@ async function collect(){
     {k:'Likely location',v:data.region,risk:'high'},
     {k:'Languages',v:data.languages,risk:'med'},
     {k:'CPU / memory',v:`${data.cpu} · ${data.memory}`,risk:'med'},
-    {k:'GPU',v:data.gpu,risk:'high'},
-    {k:'Canvas/GPU fingerprint',v:data.fingerprint,risk:'high'},
+    {k:'GPU',v:data.gpu,risk: gpuShielded?'low':'high'},
+    {k:'Canvas/GPU fingerprint',v:data.fingerprint,risk: gpuShielded?'med':'high'},
     {k:'Network',v:data.connection,risk:'low'},
     {k:'Cookies',v:data.cookies,risk:data.cookies==='Enabled'?'med':'low'},
     {k:'Do Not Track',v:data.dnt,risk:data.dnt==='On'?'low':'med'},
@@ -595,7 +597,7 @@ function localAssess(c){
   };
 }
 
-async function aiAssess(c){
+async function aiAssess(c,signal){
   let sample=null;
   try{ sample = window.claude && window.claude.use ? await window.claude.use('sample') : null; }catch(e){ sample=null; }
   if(!sample)return null;
@@ -617,7 +619,7 @@ Analyse how exposed and trackable this user is. Be specific to THIS data (refere
 }
 Give 3-4 exposures (worst first) and 3-4 recommendations. No text outside the JSON.`;
   try{
-    const r=await sample.json(prompt,{modelTier:'default'});
+    const r=await sample.json(prompt,{modelTier:'default',signal});
     if(!r||typeof r!=='object'||!r.riskLevel)return null;
     r.ai=true;
     if(typeof r.riskScore!=='number')r.riskScore=c.score;
@@ -686,7 +688,14 @@ async function startScan(){
   stepEls[5].classList.add('on');
   stepEls[5].querySelector('.lbl').textContent='Running AI exposure analysis… (this can take a moment)';
   fill.style.width='92%';
-  let a=await aiAssess(c);
+  const ctl=new AbortController();
+  const stopBtn=document.getElementById('stopBtn');
+  stopBtn.classList.remove('hidden');
+  stopBtn.onclick=()=>ctl.abort();
+  const to=setTimeout(()=>ctl.abort(),60000);
+  let a=await aiAssess(c,ctl.signal);
+  clearTimeout(to);
+  stopBtn.classList.add('hidden');
   if(!a)a=localAssess(c);
   stepEls[5].classList.remove('on');stepEls[5].classList.add('done');
   fill.style.width='100%';
