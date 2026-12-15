@@ -39,3 +39,36 @@ Google Fonts and the image API.
 - Data (account, saved characters, quota, engine settings) lives in `localStorage` — per browser.
 - Images are generated on demand, so the gallery needs an internet connection.
 - For adult audiences. Fictional characters only. Not real people.
+
+---
+
+## `skill_auditor.py` — SKILL.md linter
+
+A standalone, stdlib-only CLI that audits a Claude/Anthropic `SKILL.md` for structure and
+quality. No third-party dependencies (uses PyYAML if installed, otherwise a built-in fallback
+parser).
+
+```bash
+# Audit a remote skill
+python3 skill_auditor.py https://github.com/user/repo/raw/main/SKILL.md
+
+# Audit a local file
+python3 skill_auditor.py ./SKILL.md
+
+# JSON output for pipelines
+python3 skill_auditor.py ./SKILL.md --json
+```
+
+**Checks**
+- YAML frontmatter present and parseable
+- Required `name` and `description` fields
+- `name` is kebab-case and ≤ 64 characters
+- `description` length, trigger wording (states *when* to use the skill), and third-person voice
+- Body: non-empty, has headings, not excessively long
+- Placeholder/unfinished markers (`TODO`, `FIXME`, `<PLACEHOLDER>`, …)
+
+**Output & exit codes**
+- Human-readable report by default; `--json` for machine consumption
+- `0` — no errors · `1` — one or more ERROR findings · `2` — source could not be loaded
+
+Findings are graded **ERROR** (blocks pass), **WARN**, or **INFO**.
